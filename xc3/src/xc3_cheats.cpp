@@ -60,6 +60,7 @@ constexpr uint8_t kLastArt = 5, kTalentArt = 15;
 uint64_t g_main = 0;
 std::atomic<float> g_damage{1.0f}, g_reach{1.0f}, g_items{1.0f}, g_affinity{1.0f};
 std::atomic<float> g_support_radius{1.0f};
+std::atomic<float> g_dealt{1.0f};
 std::atomic<float> g_arts_fill{1.0f}, g_talent_fill{1.0f}, g_chain_fill{1.0f};
 std::atomic<bool> g_arts{false}, g_talent{false}, g_chain{false}, g_no_fall{false};
 std::atomic<int> g_heroes{kOwnRule};
@@ -198,6 +199,7 @@ void xc3_cheats_tick(Ctx* c) {
         };
         const auto flag = [on](const char* key) { return on && nxrt::config_get_bool("xc3", key, false) && !nxrt::cheats::taken_by_mod(key); };
         g_damage = rate("damage_taken", 0.0f, 1.0f);
+        g_dealt = rate("damage_dealt", 1.0f, 100.0f);
         g_reach = rate("pickup_reach", 1.0f, 100.0f);
         g_items = rate("item_amount", 1.0f, 10.0f);
         g_affinity = rate("affinity_points", 1.0f, 10.0f);
@@ -306,8 +308,18 @@ void xc3_cheats_install(uint64_t main_base) {
     nxrt::hook_add_inline(main_base + 0x233fdc, [](Ctx* c, uint64_t, void*) {
         const uint64_t e = c->x[8];
         const uint32_t to = rd<uint32_t>(e + 0x24), amount = rd<uint32_t>(e + 0x34), flags = rd<uint32_t>(e + 0x5a);
+        if (!amount || (flags & 1)) return;
+        const float dealt = g_dealt.load(std::memory_order_relaxed);
+        if (dealt > 1.0f) {
+            const uint32_t from = rd<uint32_t>(e + 0x20);
+            const uint64_t source = fighter_by_id(from), target = fighter_by_id(to);
+            if (source && target && party_palette(source) && !party_palette(target) && !in_party(target)) {
+                wr<uint32_t>(e + 0x34, static_cast<uint32_t>((std::min)(static_cast<double>(amount) * dealt, 2147483647.0)));
+                return;
+            }
+        }
         const float m = g_damage.load(std::memory_order_relaxed);
-        if (m >= 1.0f || !amount || (flags & 1) || !party_palette(fighter_by_id(to))) return;
+        if (m >= 1.0f || !party_palette(fighter_by_id(to))) return;
         wr<uint32_t>(e + 0x34, m <= 0.0f ? 0u : (std::max)(1u, static_cast<uint32_t>(static_cast<double>(amount) * m)));
     });
     // What a fall costs: x0 = who fell (+0x38 -> +0x34 the object number). Gives back the HP to lose in the low half and the fall as a share

@@ -2466,6 +2466,11 @@ void tab_cheats(const LiveStatus& live, Page& p, float bottom_h) {
     own_cheat(p, "damage_taken", "受到的伤害", "Damage taken", "我方全员受到的伤害。0% 表示完全不受伤害。立即生效。",
               "How much of each hit your party takes, heroes and Ouroboros forms too. At 0% nothing hurts them. Applies at once.",
               "damage_taken", "1", kTaken, kTakenNames, kTakenNames, 5);
+    static constexpr const char* kDealt[] = {"1", "2", "5", "10", "34"};
+    static constexpr const char* kDealtNames[] = {"1x", "2x", "5x", "10x", "34x"};
+    own_cheat(p, "damage_dealt", "造成的伤害", "Damage dealt", "我方对敌人造成的伤害倍率。立即生效。",
+              "Multiplies the damage your party does to enemies. Applies at once.",
+              "damage_dealt", "1", kDealt, kDealtNames, kDealtNames, 5);
     own_cheat(p, "arts_ready", "战技无需冷却", "No Arts cooldown", "战技与大师战技始终可用。对全体队员有效，敌人不变。立即生效。",
               "Arts and Master Arts are always ready, for the whole party. Enemies keep their own waits. Applies at once.",
               "arts_ready", "false", kSwitch, kSwitchZh, kSwitchEn, 2);
